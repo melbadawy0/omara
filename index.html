@@ -198,41 +198,46 @@ function dat(c){if(c==null||c.v==null)return '';const v=deAr(String(c.v));let m=
   m=(c.f?deAr(c.f):v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);return ''}
 function parse(t,e,u,s){
   const seen=new Set(),units=[];
-  for(const r of rows(u)){const label=txt(r[0]);if(!label||seen.has(label))continue;seen.add(label);units.push({label,who:txt(r[1]),occ:txt(r[2])==='ساكنة',since:dat(r[3]),note:txt(r[4])})}
-  const exps=rows(e).map((r,i)=>({i,title:txt(r[0]),amount:num(r[1]),mode:txt(r[2])==='لكل شقة'?'unit':'total',date:dat(r[3]),upcoming:txt(r[4])==='جاي',note:txt(r[5])})).filter(x=>x.title);
+  for(const r of rows(u)){const label=txt(r[0]);if(!label||seen.has(label))continue;seen.add(label);const st=txt(r[2]);units.push({label,who:txt(r[1]),occ:st==='ساكنة',ex:st.indexOf('معفية')>=0,since:dat(r[3]),note:txt(r[4])})}
+  const exps=rows(e).map((r,i)=>({i,title:txt(r[0]),amount:num(r[1]),mode:txt(r[2])==='لكل شقة'?'unit':'total',date:dat(r[3]),upcoming:txt(r[4])==='جاي',note:txt(r[5]),vac:txt(r[6])})).filter(x=>x.title);
   const tx=rows(t).map((r,i)=>({i,date:dat(r[0]),flat:txt(r[1]),amount:num(r[2]),type:txt(r[3])||'دفع للصندوق',item:txt(r[4]),note:txt(r[5])})).filter(x=>x.flat&&x.amount>0);
   const sr=rows(s)[0]||[];
-  return {units,exps,tx,name:txt(sr[0])||'عمارتنا',pf:Math.max(1,Math.min(8,Math.round(num(sr[1])||4)))};
+  return {units,exps,tx,name:txt(sr[0])||'عمارتنا',pf:Math.max(1,Math.min(8,Math.round(num(sr[1])||4))),vacMode:txt(sr[2]).indexOf('معفية')>=0?'exempt':'debt'};
 }
 
 /* ---------- the accounts ----------
    Each current expense: fair share = total / all flats.
-   Flats empty on the expense date owe their fair share as a deferred debt.
-   Occupied flats carry the rest for now: fair share + their part of what the empty flats have not repaid yet.
-   Every payment or out-of-pocket spend is a credit, applied to the flat's oldest charges first. */
+   Flats empty on the expense date either owe their fair share as a deferred debt, or are exempt
+   (flat marked "فاضية معفية", or the expense / building setting says exempt).
+   Occupied flats carry the rest: (total - what the empty flats repaid) / occupied flats.
+   Payments and out-of-pocket spends are credits, refunds are debits; credits settle the oldest charges first. */
 const totalOf=(e,N)=>e.mode==='unit'?e.amount*N:e.amount;
+const vacOf=e=>e.vac.indexOf('معفية')>=0?'exempt':e.vac.indexOf('دين')>=0?'debt':D.vacMode;
+const isBack=x=>x.type.indexOf('استرداد')===0;
 function compute(D){
-  const N=D.units.length,C={},cash={},spend={},left={},recs={},orphan=[];
-  for(const u of D.units){C[u.label]=0;cash[u.label]=0;spend[u.label]=0;recs[u.label]=[]}
-  for(const x of D.tx){if(!(x.flat in C)){orphan.push(x);continue}C[x.flat]+=x.amount;(x.type.indexOf('صرف')===0?spend:cash)[x.flat]+=x.amount}
+  const N=D.units.length,C={},cash={},spend={},back={},left={},recs={},orphan=[];
+  for(const u of D.units){C[u.label]=0;cash[u.label]=0;spend[u.label]=0;back[u.label]=0;recs[u.label]=[]}
+  for(const x of D.tx){if(!(x.flat in C)){orphan.push(x);continue}
+    if(isBack(x)){C[x.flat]-=x.amount;back[x.flat]+=x.amount}else{C[x.flat]+=x.amount;(x.type.indexOf('صرف')===0?spend:cash)[x.flat]+=x.amount}}
   for(const k in C)left[k]=C[k];
   const cur=D.exps.filter(e=>!e.upcoming&&e.amount>0).sort((a,b)=>(a.date||'0000').localeCompare(b.date||'0000')||a.i-b.i);
   const ES={};
   for(const e of cur){
-    const T=totalOf(e,N),fair=N?T/N:0,key=e.date||'0000';
-    const P=D.units.filter(u=>u.occ&&(!u.since||u.since<=key)),inP=new Set(P.map(u=>u.label)),E=D.units.filter(u=>!inP.has(u.label));
+    const T=totalOf(e,N),fair=N?T/N:0,key=e.date||'0000',vm=vacOf(e),P=[],E=[],X=[];
+    for(const u of D.units){if(u.occ&&(!u.since||u.since<=key))P.push(u);else if(u.ex||vm==='exempt')X.push(u);else E.push(u)}
     let U=0,dp=0;
-    for(const v of E){const rep=Math.min(left[v.label],fair);left[v.label]-=rep;dp+=rep;U+=fair-rep;recs[v.label].push({e,kind:'debt',due:fair,paid:rep,fair})}
-    const p=P.length,d=p?fair+U/p:0;let col=0,done=0;
-    for(const u of P){const a=Math.min(left[u.label],d);left[u.label]-=a;col+=a;if(a>=d-EPS)done++;recs[u.label].push({e,kind:'share',due:d,paid:a,fair})}
-    ES[e.i]={T,fair,d,p,N,req:d*p,col,rem:Math.max(0,d*p-col),done,debtTot:E.length*fair,debtPaid:dp,debtRem:U,P,E};
+    for(const v of E){const rep=Math.max(0,Math.min(left[v.label],fair));left[v.label]-=rep;dp+=rep;U+=fair-rep;recs[v.label].push({e,kind:'debt',due:fair,paid:rep,fair,cd:0,cx:0})}
+    const p=P.length,d=p?(T-dp)/p:0,cd=p?U/p:0,cx=p?X.length*fair/p:0;let col=0,done=0;
+    for(const u of P){const a=Math.max(0,Math.min(left[u.label],d));left[u.label]-=a;col+=a;if(a>=d-EPS)done++;recs[u.label].push({e,kind:'share',due:d,paid:a,fair,cd,cx})}
+    ES[e.i]={T,fair,d,p,N,req:d*p,col,rem:Math.max(0,d*p-col),done,debtTot:E.length*fair,debtPaid:dp,debtRem:U,P,E,X,vm,cd,cx};
   }
   const tdy=today(),occNow=u=>u.occ&&(!u.since||u.since<=tdy),pNow=D.units.filter(occNow).length;
   const up=D.exps.filter(e=>e.upcoming&&e.amount>0),US={};
-  for(const u of D.units){const L=u.label;let now=0,def=0,due=0,paid=0,adv=0;
-    for(const r of recs[L]){due+=r.due;paid+=r.paid;if(r.kind==='share'){now+=r.due-r.paid;adv+=r.due-r.fair}else def+=r.due-r.paid}
-    const o=occNow(u);let upc=0;for(const e of up){const T=totalOf(e,N);upc+=o&&pNow?T/pNow:(N?T/N:0)}
-    US[L]={C:C[L],cash:cash[L],spend:spend[L],due,paid,now,def,extra:left[L],bal:C[L]-due,adv,upc,occ:o}}
+  for(const u of D.units){const L=u.label;let now=0,def=0,due=0,paid=0,cd=0,cx=0;
+    for(const r of recs[L]){due+=r.due;paid+=r.paid;if(r.kind==='share'){now+=r.due-r.paid;cd+=r.cd;cx+=r.cx}else def+=r.due-r.paid}
+    const o=occNow(u);let upc=0;
+    for(const e of up){const T=totalOf(e,N);upc+=o?(pNow?T/pNow:0):(u.ex||vacOf(e)==='exempt'?0:(N?T/N:0))}
+    US[L]={C:C[L],cash:cash[L],spend:spend[L],back:back[L],due,paid,now,def,extra:Math.max(0,left[L]),bal:C[L]-due,cd,cx,upc,occ:o,ex:u.ex}}
   const tot={req:0,col:0,rem:0,def:0,extra:0};
   for(const k in ES){tot.req+=ES[k].req;tot.col+=ES[k].col}
   for(const L in US){tot.rem+=US[L].now;tot.def+=US[L].def;tot.extra+=US[L].extra}
@@ -243,6 +248,7 @@ function compute(D){
 /* ---------- helpers ---------- */
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('show'),2800)}
 const unit=L=>D.units.find(u=>u.label===L);
+const stTxt=(u,s)=>s.occ?'ساكنة':u.ex?'فاضية معفية':'فاضية';
 const flatName=u=>'شقة '+esc(u.label)+(u.who?' <small class="mute">'+esc(u.who)+'</small>':'');
 function balTxt(s){if(s.bal<-EPS)return s.now>EPS?['عليه '+fmt(-s.bal),'owe']:['مؤجل '+fmt(-s.bal),'mid'];if(s.bal>EPS)return['ليه '+fmt(s.bal),'cr'];return['مسدّد','ok']}
 function recTxt(r){if(r.paid>=r.due-EPS)return[(r.kind==='debt'?'سدّد ':'خلص ')+fmt(r.due),'ok'];if(r.paid>EPS)return['دفع '+fmt(r.paid)+' من '+fmt(r.due),'mid'];return[(r.kind==='debt'?'دين مؤجل ':'لسه عليه ')+fmt(r.due),r.kind==='debt'?'mute':'owe']}
@@ -265,7 +271,7 @@ function hero(){
   const t=R.tot,pct=t.req?Math.min(100,Math.round(t.col/t.req*100)):0;
   const chips=R.cur.length?`<div class="chips" role="group" aria-label="اختار المصروف">${[['all','كل المصاريف']].concat(R.cur.map(e=>[String(e.i),e.title])).map(([k,l])=>`<button class="chip${ui.sel===k?' on':''}" data-sel="${esc(k)}" aria-pressed="${ui.sel===k}">${esc(l)}</button>`).join('')}</div>`:'';
   return `<section class="band hero"><div class="pic">${chips}${D.units.length?building():'<div class="empty">لسه مفيش شقق في الشيت.</div>'}
-  <div class="leg"><span><i class="sw on"></i>خلص</span><span><i class="sw part"></i>دفع جزء</span><span><i class="sw off"></i>لسه</span><span><i class="sw vac"></i>فاضية (دين مؤجل)</span></div><p class="hint c">اضغط على أي شقة تشوف كشف حسابها</p></div>
+  <div class="leg"><span><i class="sw on"></i>خلص</span><span><i class="sw part"></i>دفع جزء</span><span><i class="sw off"></i>لسه</span><span><i class="sw vac"></i>فاضية</span></div><p class="hint c">اضغط على أي شقة تشوف كشف حسابها</p></div>
   <div class="lead"><p class="lbl">الباقي على الشقق الساكنة</p><p class="big">${fmt(t.rem)} <small>جنيه</small></p>
   <div class="meter"><i style="width:${pct}%"></i></div><p class="mtxt">اتجمع ${fmt(t.col)} من ${fmt(t.req)} جنيه (${pct}%)</p></div>
   <div class="rest"><div class="row4"><div><span>دين مؤجل على الفاضية</span><b>${fmt(t.def)}</b></div><div><span>رصيد ليهم عند العمارة</span><b class="${t.extra>EPS?'cr':''}">${fmt(t.extra)}</b></div><div><span>الشقق الساكنة</span><b>${R.pNow} من ${D.units.length}</b></div><div><span>الجاي على الشقة الساكنة</span><b>${fmt(R.upPer)}</b></div></div>
@@ -274,7 +280,7 @@ function hero(){
 
 function expTab(){
   const card=e=>{const s=R.ES[e.i],p=s.req?Math.round(s.col/s.req*100):0;
-    return `<button class="erow" data-exp="${e.i}"><span class="et"><b>${esc(e.title)}</b><small>الإجمالي ${fmt(s.T)} جنيه</small><small>على الشقة الساكنة ${fmt(s.d)}</small></span><span class="ev"><b class="${s.rem>EPS?'owe':'ok'}">${s.rem>EPS?fmt(s.rem):'خلص'}</b><small>${s.rem>EPS?'باقي':'اتجمع كله'}</small></span><span class="bar2"><i style="width:${p}%"></i></span><small class="en">خلصوا: ${s.done} من ${s.p}${s.debtRem>EPS?'، ودين مؤجل على الفاضية '+fmt(s.debtRem):''}${e.date?'':'، التاريخ ناقص في الشيت'}</small></button>`};
+    return `<button class="erow" data-exp="${e.i}"><span class="et"><b>${esc(e.title)}</b><small>الإجمالي ${fmt(s.T)} جنيه</small><small>على الشقة الساكنة ${fmt(s.d)}</small></span><span class="ev"><b class="${s.rem>EPS?'owe':'ok'}">${s.rem>EPS?fmt(s.rem):'خلص'}</b><small>${s.rem>EPS?'باقي':'اتجمع كله'}</small></span><span class="bar2"><i style="width:${p}%"></i></span><small class="en">${s.p?'خلصوا: '+s.done+' من '+s.p:'مفيش شقق ساكنة وقت المصروف ده'}${s.debtRem>EPS?'، ودين مؤجل على الفاضية '+fmt(s.debtRem):''}${s.X.length&&!s.E.length?'، والفاضية معفية':''}${e.date?'':'، التاريخ ناقص في الشيت'}</small></button>`};
   const N=D.units.length;
   const upc=e=>`<button class="erow up" data-exp="${e.i}"><span class="et"><b>${esc(e.title)}</b><small>${e.date?'ميعاده '+fmtD(e.date):'ميعاده لسه'}</small></span><span class="ev"><b>${fmt(R.pNow?totalOf(e,N)/R.pNow:0)}</b><small>على الشقة الساكنة</small></span><small class="en">الإجمالي ${fmt(totalOf(e,N))} جنيه</small></button>`;
   const noAmt=D.exps.filter(e=>!(e.amount>0));
@@ -289,40 +295,45 @@ function unitsTab(){
   if(!D.units.length)return '<div class="empty">لسه مفيش شقق.</div>';
   let c=0,o=0,u2=0;
   const rs=D.units.map(u=>{const s=R.US[u.label],[bt,bc]=balTxt(s);c+=s.C;u2+=s.upc;o+=s.bal;
-    return `<button class="tr" data-unit="${esc(u.label)}"><span class="tl"><b>شقة ${esc(u.label)}</b><small>${u.who?esc(u.who):(s.occ?'ساكنة':'فاضية')}</small></span><span class="n">${fmt(s.C)}</span><span class="n ${bc}">${bt}</span><span class="n">${fmt(s.upc)}</span></button>`}).join('');
-  return `<h2>حساب كل شقة</h2><div class="tbl"><div class="tr th"><span>الشقة</span><span>دفع وصرف</span><span>الرصيد</span><span>الجاي</span></div>${rs}<div class="tr tot"><span>الإجمالي</span><span class="n">${fmt(c)}</span><span class="n"></span><span class="n">${fmt(u2)}</span></div></div><p class="hint" style="margin-top:10px">"ليه" يعني الشقة دافعة أكتر من نصيبها، والفرق بيتخصم من مصاريفها الجاية أو بيرجعلها.</p>`;
+    return `<button class="tr" data-unit="${esc(u.label)}"><span class="tl"><b>شقة ${esc(u.label)}</b><small>${u.who?esc(u.who):stTxt(u,s)}</small></span><span class="n">${fmt(s.C)}</span><span class="n ${bc}">${bt}</span><span class="n">${fmt(s.upc)}</span></button>`}).join('');
+  return `<h2>حساب كل شقة</h2><div class="tbl"><div class="tr th"><span>الشقة</span><span>دفع وصرف</span><span>الرصيد</span><span>الجاي</span></div>${rs}<div class="tr tot"><span>الإجمالي</span><span class="n">${fmt(c)}</span><span class="n"></span><span class="n">${fmt(u2)}</span></div></div><p class="hint" style="margin-top:10px">"ليه" يعني الشقة دافعة أكتر من نصيبها: الفرق يا يترجعلها فلوس، يا يتخصم أوتوماتيك من مصاريفها الجاية.</p>`;
 }
 
-function txRow(x){const u=unit(x.flat);return `<div class="txr"><span class="d">${fmtD(x.date)||'بدون تاريخ'}</span><span class="m">${u?flatName(u):'شقة '+esc(x.flat)}<small>${esc(x.type)}${x.item?': '+esc(x.item):''}${x.note?' ، '+esc(x.note):''}</small></span><b class="n">${fmt(x.amount)}</b></div>`}
+function txRow(x){const u=unit(x.flat);return `<div class="txr"><span class="d">${fmtD(x.date)||'بدون تاريخ'}</span><span class="m">${u?flatName(u):'شقة '+esc(x.flat)}<small>${esc(x.type)}${x.item?': '+esc(x.item):''}${x.note?' ، '+esc(x.note):''}</small></span><b class="n${isBack(x)?' owe':''}">${isBack(x)?sgn(-x.amount):fmt(x.amount)}</b></div>`}
 const byNewest=()=>D.tx.slice().sort((a,b)=>(b.date||'0000').localeCompare(a.date||'0000')||b.i-a.i);
 function recent(){if(!D.tx.length)return '';const l=byNewest();return `<div class="recent"><h4>آخر الحركات</h4>${l.slice(0,4).map(txRow).join('')}${l.length>4?'<button class="lnk" data-tab="tx">كل الحركات ('+l.length+')</button>':''}</div>`}
 function txTab(){
   if(!D.tx.length)return '<h2>الحركات</h2><div class="empty">لسه مفيش فلوس متسجلة.</div>';
   const list=byNewest();
-  const cash=list.filter(x=>x.type.indexOf('صرف')!==0).reduce((a,x)=>a+x.amount,0),sp=list.reduce((a,x)=>a+x.amount,0)-cash;
-  return `<h2>الحركات</h2><div class="row4 row3" style="margin-bottom:14px"><div><span>اتدفع للصندوق</span><b>${fmt(cash)}</b></div><div><span>صرفه سكان من جيبهم</span><b>${fmt(sp)}</b></div><div><span>عدد الحركات</span><b>${list.length}</b></div></div>
+  const sum=f=>list.filter(f).reduce((a,x)=>a+x.amount,0),cash=sum(x=>!isBack(x)&&x.type.indexOf('صرف')!==0),sp=sum(x=>x.type.indexOf('صرف')===0),bk=sum(isBack);
+  return `<h2>الحركات</h2><div class="row4 row3" style="margin-bottom:14px"><div><span>اتدفع للصندوق</span><b>${fmt(cash)}</b></div><div><span>صرفه سكان من جيبهم</span><b>${fmt(sp)}</b></div><div><span>اترجع لسكان</span><b>${fmt(bk)}</b></div></div>
   <div class="txl">${list.map(txRow).join('')}</div>`;
 }
 
 function expSheet(e){
   const N=D.units.length;let h=`<div class="shh"><h3>${esc(e.title)}</h3><button class="x" data-act="close">قفل</button></div>`;
   if(e.upcoming){const T=totalOf(e,N),d=R.pNow?T/R.pNow:0;
-    h+=`<p class="meta">مصروف جاي${e.date?'، ميعاده '+fmtD(e.date):''}</p><p class="expl">الإجمالي ${fmt(T)} جنيه. النصيب العادل لكل شقة ${fmt(N?T/N:0)}، ولو الساكنين زي دلوقتي (${pl(R.pNow)}) هيبقى على كل شقة ساكنة حوالي ${fmt(d)} جنيه، والباقي دين مؤجل على الفاضية.</p>`;
+    h+=`<p class="meta">مصروف جاي${e.date?'، ميعاده '+fmtD(e.date):''}</p><p class="expl">الإجمالي ${fmt(T)} جنيه. النصيب العادل لكل شقة ${fmt(N?T/N:0)}، ولو الساكنين زي دلوقتي (${pl(R.pNow)}) هيبقى على كل شقة ساكنة حوالي ${fmt(d)} جنيه${vacOf(e)==='exempt'?'، والفاضية معفية':'، والفاضية عليها دين مؤجل بنصيبها'}.</p>`;
     if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;return h}
   const s=R.ES[e.i],pct=s.req?Math.round(s.col/s.req*100):0;
   h+=`<p class="meta">الإجمالي ${fmt(s.T)} جنيه${e.date?'، بتاريخ '+fmtD(e.date):''}</p>`;
-  h+=`<p class="expl">النصيب العادل لكل شقة ${fmt(s.fair)} (على ${pl(s.N)}). الـ${pl(s.p)} الساكنة بيدفعوا دلوقتي ${fmt(s.d)} لكل شقة${s.d-s.fair>EPS?'، منها '+fmt(s.d-s.fair)+' عن الشقق الفاضية لحد ما تسدد':''}.</p>`;
+  let ex='النصيب العادل لكل شقة '+fmt(s.fair)+' (المصروف على '+pl(s.N)+').';
+  if(s.E.length)ex+=' '+pl(s.E.length)+' فاضية عليها دين مؤجل '+fmt(s.fair)+' لكل شقة.';
+  if(s.X.length)ex+=' '+pl(s.X.length)+' فاضية معفية، ونصيبها على الساكنين.';
+  ex+=s.p?' الـ'+pl(s.p)+' الساكنة بيدفعوا '+fmt(s.d)+' لكل شقة'+(s.d-s.fair>EPS?'، منها '+fmt(s.d-s.fair)+' عن الفاضية':'')+(s.cd>EPS?' ('+fmt(s.cd)+' منهم بيرجعوا لما الفاضية تسدد)':'')+'.':' مفيش شقق ساكنة وقت المصروف ده، فالمبلغ مش متوزع على حد.';
+  h+=`<p class="expl">${esc(ex)}</p>`;
   if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;
   h+=`<div class="meter"><i style="width:${pct}%"></i></div><p class="mtxt">اتجمع ${fmt(s.col)} من ${fmt(s.req)}، والباقي ${fmt(s.rem)} جنيه</p>`;
   h+=s.P.map(u=>{const r=R.recs[u.label].find(x=>x.e===e),[t,c]=recTxt(r);return `<div class="pr"><span class="pl"><b>${flatName(u)}</b></span><small class="${c}">${t}</small></div>`}).join('');
-  if(s.E.length)h+=`<h4>الشقق الفاضية: دين مؤجل ${fmt(s.fair)} على كل شقة</h4><div class="chips wrap">${s.E.map(u=>{const r=R.recs[u.label].find(x=>x.e===e);return `<span class="chip sm${r.paid>=r.due-EPS?' paid':''}">شقة ${esc(u.label)}${r.paid>EPS?' ، سدّد '+fmt(r.paid):''}</span>`}).join('')}</div>`;
+  if(s.X.length)h+=`<h4>فاضية معفية</h4><div class="chips wrap">${s.X.map(u=>`<span class="chip sm">شقة ${esc(u.label)}</span>`).join('')}</div>`;
+  if(s.E.length)h+=`<h4>فاضية عليها دين مؤجل ${fmt(s.fair)} لكل شقة</h4><div class="chips wrap">${s.E.map(u=>{const r=R.recs[u.label].find(x=>x.e===e);return `<span class="chip sm${r.paid>=r.due-EPS?' paid':''}">شقة ${esc(u.label)}${r.paid>EPS?' ، سدّد '+fmt(r.paid):''}</span>`}).join('')}</div>`;
   return h;
 }
 
 function statement(L){
   const ent=[];
   for(const r of R.recs[L])ent.push({date:r.e.date,o:0,t:r.e.title,s:r.kind==='debt'?'دين مؤجل (الشقة كانت فاضية)':(r.due-r.fair>EPS?'نصيبك '+fmt(r.fair)+' + '+fmt(r.due-r.fair)+' عن الشقق الفاضية':''),a:-r.due});
-  for(const x of D.tx)if(x.flat===L)ent.push({date:x.date,o:1,t:x.type+(x.item?': '+x.item:''),s:x.note,a:x.amount});
+  for(const x of D.tx)if(x.flat===L)ent.push({date:x.date,o:1,t:x.type+(x.item?': '+x.item:''),s:x.note,a:isBack(x)?-x.amount:x.amount});
   ent.sort((a,b)=>(a.date||'0000').localeCompare(b.date||'0000')||a.o-b.o);
   let b=0;for(const x of ent){b+=x.a;x.b=b}return ent;
 }
@@ -330,12 +341,14 @@ const sgn=v=>'<bdi class="v">'+(v<-EPS?'−'+fmt(-v):v>EPS?'+'+fmt(v):'0')+'</bd
 
 function unitSheet(u){
   const s=R.US[u.label],[bt,bc]=balTxt(s),ent=statement(u.label);
-  let h=`<div class="shh"><h3>شقة ${esc(u.label)}</h3><button class="x" data-act="close">قفل</button></div><p class="meta">${u.who?esc(u.who)+'، ':''}${s.occ?'ساكنة':'فاضية'}${u.since?' من '+fmtD(u.since):''}</p>`;
+  let h=`<div class="shh"><h3>شقة ${esc(u.label)}</h3><button class="x" data-act="close">قفل</button></div><p class="meta">${u.who?esc(u.who)+'، ':''}${stTxt(u,s)}${u.since?' من '+fmtD(u.since):''}${s.back>EPS?'، اترجعله '+fmt(s.back):''}</p>`;
   h+=`<div class="row4"><div><span>دفع للصندوق</span><b>${fmt(s.cash)}</b></div><div><span>صرف من جيبه</span><b>${fmt(s.spend)}</b></div><div><span>المطلوب منه</span><b>${fmt(s.due)}</b></div><div><span>الرصيد</span><b class="${bc}">${bt}</b></div></div>`;
-  if(s.adv>EPS)h+=`<p class="expl" style="margin-top:12px">من المطلوب ده ${fmt(s.adv)} جنيه دفعتها الشقة عن الشقق الفاضية، وبترجعلها لما الفاضية تسدد.</p>`;
+  const xs=[];if(s.cd>EPS)xs.push(fmt(s.cd)+' جنيه اتحملتها عن الشقق الفاضية اللي عليها دين، وبترجعلها لما تسدد');if(s.cx>EPS)xs.push(fmt(s.cx)+' جنيه نصيبها من الشقق الفاضية المعفية');
+  if(xs.length)h+=`<p class="expl" style="margin-top:12px">من المطلوب ده: ${esc(xs.join('، و'))}.</p>`;
+  if(s.bal>EPS)h+=`<p class="expl" style="margin-top:12px">الشقة ليها ${fmt(s.bal)} جنيه: يا تترجعلها فلوس (تتسجل "استرداد من الصندوق" في الحركات)، يا تتخصم أوتوماتيك من المصاريف الجاية.</p>`;
   h+='<h4>كشف الحساب</h4>';
   h+=ent.length?ent.map(x=>`<div class="st"><span class="d">${fmtD(x.date)||'بدون تاريخ'}</span><span>${esc(x.t)}${x.s?'<small>'+esc(x.s)+'</small>':''}</span><b class="n ${x.a<0?'owe':'cr'}">${sgn(x.a)}</b><span class="bb">الرصيد ${sgn(x.b)}</span></div>`).join('')+`<div class="st fin"><span class="d"></span><span>الرصيد دلوقتي</span><b class="n ${bc}">${bt}</b><span class="bb"></span></div>`:'<p class="meta">مفيش حركات على الشقة دي لسه.</p>';
-  if(R.up.length)h+='<h4>الجاي على الشقة</h4>'+R.up.map(e=>{const T=totalOf(e,D.units.length);return `<div class="pr"><span class="pl"><b>${esc(e.title)}</b><small class="mute">${e.date?fmtD(e.date):'ميعاده لسه'}</small></span><b class="n">${fmt(s.occ&&R.pNow?T/R.pNow:T/D.units.length)} جنيه</b></div>`}).join('');
+  if(R.up.length)h+='<h4>الجاي على الشقة</h4>'+R.up.map(e=>{const T=totalOf(e,D.units.length);return `<div class="pr"><span class="pl"><b>${esc(e.title)}</b><small class="mute">${e.date?fmtD(e.date):'ميعاده لسه'}</small></span><b class="n">${fmt(s.occ?(R.pNow?T/R.pNow:0):(u.ex||vacOf(e)==='exempt'?0:T/D.units.length))} جنيه</b></div>`}).join('');
   return h;
 }
 
@@ -352,7 +365,7 @@ function summary(){
     L.push('');
   }
   const cr=D.units.filter(u=>R.US[u.label].bal>EPS);
-  if(cr.length){L.push('*ليهم رصيد عند العمارة*');L.push(cr.map(u=>'شقة '+u.label+': '+fmt(R.US[u.label].bal)).join('، '));L.push('')}
+  if(cr.length){L.push('*ليهم رصيد* (يترجعلهم أو يتخصم من الجاي)');L.push(cr.map(u=>'شقة '+u.label+': '+fmt(R.US[u.label].bal)).join('، '));L.push('')}
   if(R.up.length){L.push('*المصاريف الجاية*');for(const e of R.up)L.push('• '+e.title+': حوالي '+fmt(R.pNow?totalOf(e,N)/R.pNow:0)+' على الشقة الساكنة'+(e.date?' (ميعاده '+fmtD(e.date)+')':''));L.push('')}
   const url=location.href.split('#')[0];if(/^https:\/\//.test(url))L.push('كشف حساب كل شقة: '+url);
   return L.join('\n').trim();
