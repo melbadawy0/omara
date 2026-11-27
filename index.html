@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصاريف العمارة</title>
+<meta name="description" content="حساب كل شقة في العمارة: مين دفع، مين لسه، والباقي، والمصاريف الجاية.">
+<meta property="og:title" content="مصاريف العمارة">
+<meta property="og:description" content="حساب كل شقة: مين دفع، مين لسه، والباقي، والمصاريف الجاية.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1f1d1b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='27' rx='2' fill='%231f1d1b'/%3E%3Crect x='10' y='7' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='17' y='7' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='10' y='15' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='17' y='15' width='5' height='5' fill='%233a3f48'/%3E%3Crect x='13' y='23' width='6' height='7' fill='%233a3f48'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: a building ledger neighbours can trust at a glance
+   IDEA the building's own facade at night, where a flat that settled its account is a lit window
+   PICTURE the facade drawn floor by floor, each window filling with light by the share paid; empty flats hatched
+   COLOUR stone ground, black facade, window gold for paid, brick for what is owed
+   TYPE Alexandria 800 display + IBM Plex Sans Arabic text
+   LAYOUT laptop: title row, facade beside the figures; phone: title, facade, figures, tabs */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5b554e,#a8a198);--panel:light-dark(#ffffff,#221f1c);--line:light-dark(#d2ccc3,#3a352f);--brick:light-dark(#c8371e,#f0634a);--mid:light-dark(#8a5a00,#ffcf4d);--cr:light-dark(#1f5f8a,#7cc0ee);--lit:#ffc83d;--glass:light-dark(#2d3139,#0f1013);--glass2:light-dark(#454b55,#262a30);--fac:light-dark(#1f1d1b,#2d2926);--fac2:light-dark(#2e2b28,#3b3632);--frame:light-dark(#121110,#191715);--dsp:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;--tx:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--tx);overflow-x:clip}
+main{max-width:1240px;margin-inline:auto}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(30px,6vw,46px)/1.25 var(--dsp);margin:0;text-wrap:balance}
+h2{font:700 20px/1.4 var(--dsp);margin:28px 0 12px}
+h3{font:700 22px/1.35 var(--dsp);margin:0}
+h4{font:700 16px/1.4 var(--dsp);margin:18px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:0}
+.sub{margin:4px 0 0;color:var(--mute);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pic lead" "pic rest";grid-template-rows:auto 1fr;gap:16px clamp(20px,4vw,56px);align-items:start}
+.pic{grid-area:pic}.lead{grid-area:lead;display:grid;gap:10px}.rest{grid-area:rest;display:grid;gap:10px;align-content:start}
+.pic{display:grid;gap:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:500 15px var(--tx);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sm{min-height:34px;font-size:14px;padding:0 12px;cursor:default}
+.chip.paid{background:color-mix(in srgb,var(--lit) 35%,var(--panel));border-color:var(--lit)}
+.bld{width:min(100%,360px);margin:22px auto 0;--gap:clamp(7px,1.8vw,11px)}
+.roof{height:12px;background:var(--fac);margin-inline:-8px;border-radius:3px;position:relative}
+.roof::before{content:"";position:absolute;bottom:100%;inset-inline-end:16%;width:54px;height:22px;background:var(--fac);border-radius:6px 6px 0 0}
+.roof::after{content:"";position:absolute;bottom:100%;inset-inline-start:14%;width:4px;height:30px;background:var(--fac)}
+.fl,.gnd{background:linear-gradient(90deg,var(--fac),var(--fac2))}
+.fl{display:grid;grid-template-columns:repeat(var(--pf),minmax(0,1fr));gap:var(--gap);padding:var(--gap) 14px;border-bottom:3px solid var(--frame)}
+.w{position:relative;aspect-ratio:1/1;min-height:44px;border:0;border-radius:4px;padding:0;cursor:pointer;font:inherit;display:flex;align-items:flex-start;justify-content:center;background:linear-gradient(to top,var(--lit) var(--f,0%),var(--glass) var(--f,0%));box-shadow:inset 0 0 0 3px var(--frame)}
+.w.on{box-shadow:inset 0 0 0 3px var(--frame),0 0 22px rgba(255,200,61,.45)}
+.w.vac{background:linear-gradient(to top,var(--lit) var(--f,0%),transparent var(--f,0%)),repeating-linear-gradient(135deg,var(--glass) 0 6px,var(--glass2) 6px 12px)}
+.w.na{opacity:.75}
+.w.blank{visibility:hidden}
+.w span{position:relative;z-index:1;margin-top:5px;font:600 13px/1.6 var(--tx);padding:0 6px;border-radius:4px;background:rgba(18,17,16,.78);color:#fff;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gnd{display:flex;justify-content:center;padding:12px 16px 0}
+.door{display:block;width:24%;max-width:74px;height:56px;background:var(--glass);border-radius:36px 36px 0 0;box-shadow:inset 0 0 0 3px var(--frame)}
+.street{height:6px;margin-inline:-12px;background:var(--ink);border-radius:3px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;color:var(--mute)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:16px;border-radius:2px;box-shadow:inset 0 0 0 2px var(--frame)}
+.sw.on{background:var(--lit)}
+.sw.part{background:linear-gradient(to top,var(--lit) 50%,var(--glass) 50%)}
+.sw.off{background:var(--glass)}
+.sw.vac{background:repeating-linear-gradient(135deg,var(--glass) 0 3px,var(--glass2) 3px 6px)}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.c{text-align:center}
+.lbl{margin:0;color:var(--mute);font-size:15px;font-weight:500}
+.big{margin:0;font:800 clamp(44px,9vw,72px)/1.15 var(--dsp);color:var(--brick);white-space:nowrap}
+.big small{font:600 18px var(--tx);color:var(--mute)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--lit);border-radius:6px}
+.mtxt{margin:0;font-size:14px;color:var(--mute)}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1.5px solid var(--ink)}
+.recent{display:grid;margin-top:8px}
+.recent h4{margin:8px 0 4px}
+.recent .txr{padding:8px 0}
+.lnk{background:none;border:0;padding:8px 0;min-height:44px;color:var(--ink);font:600 15px var(--tx);text-decoration:underline;text-underline-offset:4px;cursor:pointer;justify-self:start}
+.row4 div{padding:12px 10px;display:grid;gap:2px;align-content:start}
+.row4 div+div{border-inline-start:1px solid var(--line)}
+.row4 span{font-size:13px;color:var(--mute);line-height:1.35}
+.row4 b{font:700 clamp(18px,3vw,23px)/1.3 var(--dsp);white-space:nowrap}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 16px var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:active,.chip:active,.erow:active,.w:active{transform:translateY(1px)}
+.x{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--ink);font:600 14px var(--tx);cursor:pointer;white-space:nowrap}
+.w:focus-visible,.btn:focus-visible,.chip:focus-visible,.erow:focus-visible,.tr:focus-visible,.tab:focus-visible,.x:focus-visible,textarea:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.tabs{display:flex;gap:4px;padding-block:0;border-bottom:1.5px solid var(--line);overflow-x:auto}
+.tab{min-height:48px;padding:0 16px;border:0;background:none;color:var(--mute);font:600 16px var(--tx);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brick)}
+.body{padding-top:4px}
+.elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;text-align:start;width:100%;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.erow.up{border-style:dashed;border-width:1.5px}
+.erow.dim{cursor:default;border-style:dashed;color:var(--mute)}
+.et{display:grid;gap:2px}
+.et b{font:700 18px/1.4 var(--dsp)}
+.et small,.en{font-size:14px;color:var(--mute)}
+.ev{display:grid;justify-items:end;text-align:end}
+.ev b{font:700 20px/1.35 var(--dsp);white-space:nowrap}
+.ev small{font-size:13px;color:var(--mute)}
+.bar2{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--lit)}
+.en{grid-column:1/-1}
+.owe{color:var(--brick)}
+.mid{color:var(--mid)}
+.cr{color:var(--cr)}
+.ok{color:var(--ink)}
+.mute{color:var(--mute)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:12px}
+.tbl{display:grid;border-top:1.5px solid var(--ink)}
+.tr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;width:100%;cursor:pointer}
+.tr.th{cursor:default;font-size:13px;color:var(--mute);padding-block:8px}
+.tr.th span+span{text-align:end}
+.tr.tot{cursor:default;font-weight:700;border-bottom:1.5px solid var(--ink)}
+.tl{display:grid}
+.tl small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.txl{display:grid;border-top:1.5px solid var(--ink)}
+.txr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--line)}
+.txr .d{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.txr .m small{display:block;font-size:13px;color:var(--mute)}
+.notice{margin:12px max(5vw,16px) 0;padding:12px 14px;border-radius:12px;background:var(--panel);border:1.5px solid var(--lit);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px}
+.notice.warn{border-color:var(--brick)}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(10,9,8,.55);display:flex;align-items:flex-end;justify-content:center}
+.sh{width:min(100%,620px);max-height:90%;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.shh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.meta{color:var(--mute);margin:4px 0 10px;font-size:15px}
+.expl{margin:0 0 12px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--lit) 18%,var(--panel));font-size:15px}
+.note{margin:0 0 10px;padding:8px 12px;border-inline-start:3px solid var(--line);font-size:15px}
+.pr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl{display:grid}
+.pl b{font-weight:600}
+.pl small{font-size:14px}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.st .d{font-size:13px;color:var(--mute);white-space:nowrap}
+.st small{display:block;font-size:13px;color:var(--mute)}
+.st .bb{font-size:13px;color:var(--mute);white-space:nowrap;min-width:5.5em;text-align:end}
+.st.fin{border-bottom:1.5px solid var(--ink);font-weight:700}
+textarea{width:100%;min-height:280px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:15px/1.7 var(--tx);resize:vertical}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:28px}
+.load{padding:60px 16px;text-align:center;color:var(--mute)}
+bdi.v{unicode-bidi:isolate;direction:ltr}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1}
+.boot .w::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--glass);opacity:0;pointer-events:none}
+.boot .w.on::after,.boot .w.part::after{animation:dim .8s ease-out both;animation-delay:calc(var(--i,0) * 40ms)}
+@keyframes dim{from{opacity:1}to{opacity:0}}
+@media(min-width:700px){.sheet{align-items:center}.sh{border-radius:18px;max-height:86%}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"lead" "pic" "rest";grid-template-rows:auto}}
+@media(max-width:520px){.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.row4 div:nth-child(3){border-inline-start:0}.row4 div:nth-child(n+3){border-top:1px solid var(--line)}.row4.row3{grid-template-columns:repeat(3,minmax(0,1fr))}.row4.row3 div:nth-child(3){border-inline-start:1px solid var(--line)}.row4.row3 div:nth-child(n+3){border-top:0}}
+@media(max-width:420px){.tr{grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));font-size:14px}.row4 div{padding:10px 6px}.st{grid-template-columns:minmax(0,1fr) auto auto}.st .d{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.boot .w::after{animation:none!important;opacity:0}#toast{transition:none}}
+</style>
+</head>
+<body>
+<main id="main"><div class="load">بيحمّل الحسابات...</div></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const SID='1mjFfdj9RMN0qYReoc4igH24IHA-vi53gZLHh0Et9JsA';
+const G={tx:0,exp:1001,units:1002,set:1003};
+const main=document.getElementById('main'),toastEl=document.getElementById('toast');
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
+const fmt=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const EPS=0.005;
+const pl=n=>n>=3&&n<=10?n+' شقق':n===2?'شقتين':n===1?'شقة واحدة':n+' شقة';
+const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let D=null,R=null,loading=true,err='',loadedAt=null,sheet=null,booted=false;
+let ui=Object.assign({tab:'exp',sel:'all'},ss.get('omara-ui')||{});
+const saveUi=()=>ss.set('omara-ui',ui);
+
+/* ---------- reading the public sheet ---------- */
+let cbn=0;
+function gq(gid){return new Promise((res,rej)=>{
+  const name='__gq'+(++cbn)+'_'+Date.now(),s=document.createElement('script');let done=false;
+  const fin=()=>{done=true;clearTimeout(t);try{delete window[name]}catch(e){window[name]=undefined}s.remove()};
+  const t=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},15000);
+  window[name]=r=>{fin();if(!r||r.status==='error'||!r.table)rej(new Error('bad'));else res(r.table)};
+  s.onerror=()=>{if(!done){fin();rej(new Error('net'))}};
+  s.src='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?gid='+gid+'&headers=1&tqx=responseHandler:'+name+'&_='+Date.now();
+  document.head.appendChild(s);
+})}
+const AR='٠١٢٣٤٥٦٧٨٩';
+const deAr=s=>String(s).replace(/[٠-٩]/g,d=>AR.indexOf(d));
+const rows=t=>(t.rows||[]).map(r=>{const c=r.c||[];return (t.cols||[]).map((_,i)=>c[i]||null)});
+const txt=c=>c==null||c.v==null?'':deAr(String(c.v)).trim();
+const num=c=>{if(c==null||c.v==null)return NaN;if(typeof c.v==='number')return c.v;return parseFloat(deAr(String(c.v)).replace(/[,٬\s]/g,''))};
+function dat(c){if(c==null||c.v==null)return '';const v=deAr(String(c.v));let m=v.match(/^Date\((\d+),(\d+),(\d+)/);if(m)return m[1]+'-'+pad(+m[2]+1)+'-'+pad(+m[3]);
+  m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+  m=(c.f?deAr(c.f):v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);return ''}
+function parse(t,e,u,s){
+  const seen=new Set(),units=[];
+  for(const r of rows(u)){const label=txt(r[0]);if(!label||seen.has(label))continue;seen.add(label);units.push({label,who:txt(r[1]),occ:txt(r[2])==='ساكنة',since:dat(r[3]),note:txt(r[4])})}
+  const exps=rows(e).map((r,i)=>({i,title:txt(r[0]),amount:num(r[1]),mode:txt(r[2])==='لكل شقة'?'unit':'total',date:dat(r[3]),upcoming:txt(r[4])==='جاي',note:txt(r[5])})).filter(x=>x.title);
+  const tx=rows(t).map((r,i)=>({i,date:dat(r[0]),flat:txt(r[1]),amount:num(r[2]),type:txt(r[3])||'دفع للصندوق',item:txt(r[4]),note:txt(r[5])})).filter(x=>x.flat&&x.amount>0);
+  const sr=rows(s)[0]||[];
+  return {units,exps,tx,name:txt(sr[0])||'عمارتنا',pf:Math.max(1,Math.min(8,Math.round(num(sr[1])||4)))};
+}
+
+/* ---------- the accounts ----------
+   Each current expense: fair share = total / all flats.
+   Flats empty on the expense date owe their fair share as a deferred debt.
+   Occupied flats carry the rest for now: fair share + their part of what the empty flats have not repaid yet.
+   Every payment or out-of-pocket spend is a credit, applied to the flat's oldest charges first. */
+const totalOf=(e,N)=>e.mode==='unit'?e.amount*N:e.amount;
+function compute(D){
+  const N=D.units.length,C={},cash={},spend={},left={},recs={},orphan=[];
+  for(const u of D.units){C[u.label]=0;cash[u.label]=0;spend[u.label]=0;recs[u.label]=[]}
+  for(const x of D.tx){if(!(x.flat in C)){orphan.push(x);continue}C[x.flat]+=x.amount;(x.type.indexOf('صرف')===0?spend:cash)[x.flat]+=x.amount}
+  for(const k in C)left[k]=C[k];
+  const cur=D.exps.filter(e=>!e.upcoming&&e.amount>0).sort((a,b)=>(a.date||'0000').localeCompare(b.date||'0000')||a.i-b.i);
+  const ES={};
+  for(const e of cur){
+    const T=totalOf(e,N),fair=N?T/N:0,key=e.date||'0000';
+    const P=D.units.filter(u=>u.occ&&(!u.since||u.since<=key)),inP=new Set(P.map(u=>u.label)),E=D.units.filter(u=>!inP.has(u.label));
+    let U=0,dp=0;
+    for(const v of E){const rep=Math.min(left[v.label],fair);left[v.label]-=rep;dp+=rep;U+=fair-rep;recs[v.label].push({e,kind:'debt',due:fair,paid:rep,fair})}
+    const p=P.length,d=p?fair+U/p:0;let col=0,done=0;
+    for(const u of P){const a=Math.min(left[u.label],d);left[u.label]-=a;col+=a;if(a>=d-EPS)done++;recs[u.label].push({e,kind:'share',due:d,paid:a,fair})}
+    ES[e.i]={T,fair,d,p,N,req:d*p,col,rem:Math.max(0,d*p-col),done,debtTot:E.length*fair,debtPaid:dp,debtRem:U,P,E};
+  }
+  const tdy=today(),occNow=u=>u.occ&&(!u.since||u.since<=tdy),pNow=D.units.filter(occNow).length;
+  const up=D.exps.filter(e=>e.upcoming&&e.amount>0),US={};
+  for(const u of D.units){const L=u.label;let now=0,def=0,due=0,paid=0,adv=0;
+    for(const r of recs[L]){due+=r.due;paid+=r.paid;if(r.kind==='share'){now+=r.due-r.paid;adv+=r.due-r.fair}else def+=r.due-r.paid}
+    const o=occNow(u);let upc=0;for(const e of up){const T=totalOf(e,N);upc+=o&&pNow?T/pNow:(N?T/N:0)}
+    US[L]={C:C[L],cash:cash[L],spend:spend[L],due,paid,now,def,extra:left[L],bal:C[L]-due,adv,upc,occ:o}}
+  const tot={req:0,col:0,rem:0,def:0,extra:0};
+  for(const k in ES){tot.req+=ES[k].req;tot.col+=ES[k].col}
+  for(const L in US){tot.rem+=US[L].now;tot.def+=US[L].def;tot.extra+=US[L].extra}
+  const upPer=up.reduce((a,e)=>a+(pNow?totalOf(e,N)/pNow:0),0);
+  return {ES,US,recs,tot,upPer,pNow,orphan,cur,up};
+}
+
+/* ---------- helpers ---------- */
+function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('show'),2800)}
+const unit=L=>D.units.find(u=>u.label===L);
+const flatName=u=>'شقة '+esc(u.label)+(u.who?' <small class="mute">'+esc(u.who)+'</small>':'');
+function balTxt(s){if(s.bal<-EPS)return s.now>EPS?['عليه '+fmt(-s.bal),'owe']:['مؤجل '+fmt(-s.bal),'mid'];if(s.bal>EPS)return['ليه '+fmt(s.bal),'cr'];return['مسدّد','ok']}
+function recTxt(r){if(r.paid>=r.due-EPS)return[(r.kind==='debt'?'سدّد ':'خلص ')+fmt(r.due),'ok'];if(r.paid>EPS)return['دفع '+fmt(r.paid)+' من '+fmt(r.due),'mid'];return[(r.kind==='debt'?'دين مؤجل ':'لسه عليه ')+fmt(r.due),r.kind==='debt'?'mute':'owe']}
+
+/* ---------- views ---------- */
+function building(){
+  const pf=D.pf,e=ui.sel==='all'?null:D.exps.find(x=>String(x.i)===ui.sel);
+  const fl=[];for(let i=0;i<D.units.length;i+=pf)fl.push(D.units.slice(i,i+pf));
+  let k=0;
+  const win=u=>{const s=R.US[u.label];let due=0,paid=0;
+    for(const r of R.recs[u.label])if(!e||r.e===e){due+=r.due;paid+=r.paid}
+    const ratio=due>EPS?Math.min(1,paid/due):null;
+    const c=(s.occ?'':'vac ')+(ratio===null?'na':ratio>=0.995?'on':ratio>0?'part':'off');
+    return `<button class="w ${c}" style="--f:${ratio===null?0:Math.round(ratio*100)}%;--i:${k++}" data-unit="${esc(u.label)}" aria-label="شقة ${esc(u.label)}"><span>${esc(u.label)}</span></button>`};
+  const floors=fl.map(r=>`<div class="fl">${r.map(win).join('')}${'<i class="w blank"></i>'.repeat(pf-r.length)}</div>`).reverse().join('');
+  return `<div class="bld${booted?'':' boot'}" style="--pf:${pf}"><div class="roof"></div>${floors}<div class="gnd"><i class="door"></i></div><div class="street"></div></div>`;
+}
+
+function hero(){
+  const t=R.tot,pct=t.req?Math.min(100,Math.round(t.col/t.req*100)):0;
+  const chips=R.cur.length?`<div class="chips" role="group" aria-label="اختار المصروف">${[['all','كل المصاريف']].concat(R.cur.map(e=>[String(e.i),e.title])).map(([k,l])=>`<button class="chip${ui.sel===k?' on':''}" data-sel="${esc(k)}" aria-pressed="${ui.sel===k}">${esc(l)}</button>`).join('')}</div>`:'';
+  return `<section class="band hero"><div class="pic">${chips}${D.units.length?building():'<div class="empty">لسه مفيش شقق في الشيت.</div>'}
+  <div class="leg"><span><i class="sw on"></i>خلص</span><span><i class="sw part"></i>دفع جزء</span><span><i class="sw off"></i>لسه</span><span><i class="sw vac"></i>فاضية (دين مؤجل)</span></div><p class="hint c">اضغط على أي شقة تشوف كشف حسابها</p></div>
+  <div class="lead"><p class="lbl">الباقي على الشقق الساكنة</p><p class="big">${fmt(t.rem)} <small>جنيه</small></p>
+  <div class="meter"><i style="width:${pct}%"></i></div><p class="mtxt">اتجمع ${fmt(t.col)} من ${fmt(t.req)} جنيه (${pct}%)</p></div>
+  <div class="rest"><div class="row4"><div><span>دين مؤجل على الفاضية</span><b>${fmt(t.def)}</b></div><div><span>رصيد ليهم عند العمارة</span><b class="${t.extra>EPS?'cr':''}">${fmt(t.extra)}</b></div><div><span>الشقق الساكنة</span><b>${R.pNow} من ${D.units.length}</b></div><div><span>الجاي على الشقة الساكنة</span><b>${fmt(R.upPer)}</b></div></div>
+  <div class="acts"><button class="btn pri" data-act="sum">ملخص للواتساب</button></div>${recent()}</div></section>`;
+}
+
+function expTab(){
+  const card=e=>{const s=R.ES[e.i],p=s.req?Math.round(s.col/s.req*100):0;
+    return `<button class="erow" data-exp="${e.i}"><span class="et"><b>${esc(e.title)}</b><small>الإجمالي ${fmt(s.T)} جنيه</small><small>على الشقة الساكنة ${fmt(s.d)}</small></span><span class="ev"><b class="${s.rem>EPS?'owe':'ok'}">${s.rem>EPS?fmt(s.rem):'خلص'}</b><small>${s.rem>EPS?'باقي':'اتجمع كله'}</small></span><span class="bar2"><i style="width:${p}%"></i></span><small class="en">خلصوا: ${s.done} من ${s.p}${s.debtRem>EPS?'، ودين مؤجل على الفاضية '+fmt(s.debtRem):''}${e.date?'':'، التاريخ ناقص في الشيت'}</small></button>`};
+  const N=D.units.length;
+  const upc=e=>`<button class="erow up" data-exp="${e.i}"><span class="et"><b>${esc(e.title)}</b><small>${e.date?'ميعاده '+fmtD(e.date):'ميعاده لسه'}</small></span><span class="ev"><b>${fmt(R.pNow?totalOf(e,N)/R.pNow:0)}</b><small>على الشقة الساكنة</small></span><small class="en">الإجمالي ${fmt(totalOf(e,N))} جنيه</small></button>`;
+  const noAmt=D.exps.filter(e=>!(e.amount>0));
+  let h='<h2>المصاريف الحالية</h2>';
+  h+=R.cur.length?`<div class="elist">${R.cur.map(card).join('')}</div>`:'<div class="empty">مفيش مصاريف بنجمعها دلوقتي.</div>';
+  if(R.up.length)h+=`<h2>المصاريف الجاية</h2><div class="elist">${R.up.map(upc).join('')}</div>`;
+  if(noAmt.length)h+=`<h2>مستني المبلغ</h2><div class="elist">${noAmt.map(e=>`<div class="erow dim"><span class="et"><b>${esc(e.title)}</b><small>المبلغ لسه ما اتسجلش</small></span></div>`).join('')}</div>`;
+  return h;
+}
+
+function unitsTab(){
+  if(!D.units.length)return '<div class="empty">لسه مفيش شقق.</div>';
+  let c=0,o=0,u2=0;
+  const rs=D.units.map(u=>{const s=R.US[u.label],[bt,bc]=balTxt(s);c+=s.C;u2+=s.upc;o+=s.bal;
+    return `<button class="tr" data-unit="${esc(u.label)}"><span class="tl"><b>شقة ${esc(u.label)}</b><small>${u.who?esc(u.who):(s.occ?'ساكنة':'فاضية')}</small></span><span class="n">${fmt(s.C)}</span><span class="n ${bc}">${bt}</span><span class="n">${fmt(s.upc)}</span></button>`}).join('');
+  return `<h2>حساب كل شقة</h2><div class="tbl"><div class="tr th"><span>الشقة</span><span>دفع وصرف</span><span>الرصيد</span><span>الجاي</span></div>${rs}<div class="tr tot"><span>الإجمالي</span><span class="n">${fmt(c)}</span><span class="n"></span><span class="n">${fmt(u2)}</span></div></div><p class="hint" style="margin-top:10px">"ليه" يعني الشقة دافعة أكتر من نصيبها، والفرق بيتخصم من مصاريفها الجاية أو بيرجعلها.</p>`;
+}
+
+function txRow(x){const u=unit(x.flat);return `<div class="txr"><span class="d">${fmtD(x.date)||'بدون تاريخ'}</span><span class="m">${u?flatName(u):'شقة '+esc(x.flat)}<small>${esc(x.type)}${x.item?': '+esc(x.item):''}${x.note?' ، '+esc(x.note):''}</small></span><b class="n">${fmt(x.amount)}</b></div>`}
+const byNewest=()=>D.tx.slice().sort((a,b)=>(b.date||'0000').localeCompare(a.date||'0000')||b.i-a.i);
+function recent(){if(!D.tx.length)return '';const l=byNewest();return `<div class="recent"><h4>آخر الحركات</h4>${l.slice(0,4).map(txRow).join('')}${l.length>4?'<button class="lnk" data-tab="tx">كل الحركات ('+l.length+')</button>':''}</div>`}
+function txTab(){
+  if(!D.tx.length)return '<h2>الحركات</h2><div class="empty">لسه مفيش فلوس متسجلة.</div>';
+  const list=byNewest();
+  const cash=list.filter(x=>x.type.indexOf('صرف')!==0).reduce((a,x)=>a+x.amount,0),sp=list.reduce((a,x)=>a+x.amount,0)-cash;
+  return `<h2>الحركات</h2><div class="row4 row3" style="margin-bottom:14px"><div><span>اتدفع للصندوق</span><b>${fmt(cash)}</b></div><div><span>صرفه سكان من جيبهم</span><b>${fmt(sp)}</b></div><div><span>عدد الحركات</span><b>${list.length}</b></div></div>
+  <div class="txl">${list.map(txRow).join('')}</div>`;
+}
+
+function expSheet(e){
+  const N=D.units.length;let h=`<div class="shh"><h3>${esc(e.title)}</h3><button class="x" data-act="close">قفل</button></div>`;
+  if(e.upcoming){const T=totalOf(e,N),d=R.pNow?T/R.pNow:0;
+    h+=`<p class="meta">مصروف جاي${e.date?'، ميعاده '+fmtD(e.date):''}</p><p class="expl">الإجمالي ${fmt(T)} جنيه. النصيب العادل لكل شقة ${fmt(N?T/N:0)}، ولو الساكنين زي دلوقتي (${pl(R.pNow)}) هيبقى على كل شقة ساكنة حوالي ${fmt(d)} جنيه، والباقي دين مؤجل على الفاضية.</p>`;
+    if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;return h}
+  const s=R.ES[e.i],pct=s.req?Math.round(s.col/s.req*100):0;
+  h+=`<p class="meta">الإجمالي ${fmt(s.T)} جنيه${e.date?'، بتاريخ '+fmtD(e.date):''}</p>`;
+  h+=`<p class="expl">النصيب العادل لكل شقة ${fmt(s.fair)} (على ${pl(s.N)}). الـ${pl(s.p)} الساكنة بيدفعوا دلوقتي ${fmt(s.d)} لكل شقة${s.d-s.fair>EPS?'، منها '+fmt(s.d-s.fair)+' عن الشقق الفاضية لحد ما تسدد':''}.</p>`;
+  if(e.note)h+=`<p class="note">${esc(e.note)}</p>`;
+  h+=`<div class="meter"><i style="width:${pct}%"></i></div><p class="mtxt">اتجمع ${fmt(s.col)} من ${fmt(s.req)}، والباقي ${fmt(s.rem)} جنيه</p>`;
+  h+=s.P.map(u=>{const r=R.recs[u.label].find(x=>x.e===e),[t,c]=recTxt(r);return `<div class="pr"><span class="pl"><b>${flatName(u)}</b></span><small class="${c}">${t}</small></div>`}).join('');
+  if(s.E.length)h+=`<h4>الشقق الفاضية: دين مؤجل ${fmt(s.fair)} على كل شقة</h4><div class="chips wrap">${s.E.map(u=>{const r=R.recs[u.label].find(x=>x.e===e);return `<span class="chip sm${r.paid>=r.due-EPS?' paid':''}">شقة ${esc(u.label)}${r.paid>EPS?' ، سدّد '+fmt(r.paid):''}</span>`}).join('')}</div>`;
+  return h;
+}
+
+function statement(L){
+  const ent=[];
+  for(const r of R.recs[L])ent.push({date:r.e.date,o:0,t:r.e.title,s:r.kind==='debt'?'دين مؤجل (الشقة كانت فاضية)':(r.due-r.fair>EPS?'نصيبك '+fmt(r.fair)+' + '+fmt(r.due-r.fair)+' عن الشقق الفاضية':''),a:-r.due});
+  for(const x of D.tx)if(x.flat===L)ent.push({date:x.date,o:1,t:x.type+(x.item?': '+x.item:''),s:x.note,a:x.amount});
+  ent.sort((a,b)=>(a.date||'0000').localeCompare(b.date||'0000')||a.o-b.o);
+  let b=0;for(const x of ent){b+=x.a;x.b=b}return ent;
+}
+const sgn=v=>'<bdi class="v">'+(v<-EPS?'−'+fmt(-v):v>EPS?'+'+fmt(v):'0')+'</bdi>';
+
+function unitSheet(u){
+  const s=R.US[u.label],[bt,bc]=balTxt(s),ent=statement(u.label);
+  let h=`<div class="shh"><h3>شقة ${esc(u.label)}</h3><button class="x" data-act="close">قفل</button></div><p class="meta">${u.who?esc(u.who)+'، ':''}${s.occ?'ساكنة':'فاضية'}${u.since?' من '+fmtD(u.since):''}</p>`;
+  h+=`<div class="row4"><div><span>دفع للصندوق</span><b>${fmt(s.cash)}</b></div><div><span>صرف من جيبه</span><b>${fmt(s.spend)}</b></div><div><span>المطلوب منه</span><b>${fmt(s.due)}</b></div><div><span>الرصيد</span><b class="${bc}">${bt}</b></div></div>`;
+  if(s.adv>EPS)h+=`<p class="expl" style="margin-top:12px">من المطلوب ده ${fmt(s.adv)} جنيه دفعتها الشقة عن الشقق الفاضية، وبترجعلها لما الفاضية تسدد.</p>`;
+  h+='<h4>كشف الحساب</h4>';
+  h+=ent.length?ent.map(x=>`<div class="st"><span class="d">${fmtD(x.date)||'بدون تاريخ'}</span><span>${esc(x.t)}${x.s?'<small>'+esc(x.s)+'</small>':''}</span><b class="n ${x.a<0?'owe':'cr'}">${sgn(x.a)}</b><span class="bb">الرصيد ${sgn(x.b)}</span></div>`).join('')+`<div class="st fin"><span class="d"></span><span>الرصيد دلوقتي</span><b class="n ${bc}">${bt}</b><span class="bb"></span></div>`:'<p class="meta">مفيش حركات على الشقة دي لسه.</p>';
+  if(R.up.length)h+='<h4>الجاي على الشقة</h4>'+R.up.map(e=>{const T=totalOf(e,D.units.length);return `<div class="pr"><span class="pl"><b>${esc(e.title)}</b><small class="mute">${e.date?fmtD(e.date):'ميعاده لسه'}</small></span><b class="n">${fmt(s.occ&&R.pNow?T/R.pNow:T/D.units.length)} جنيه</b></div>`}).join('');
+  return h;
+}
+
+function summary(){
+  const t=R.tot,L=[],N=D.units.length;
+  L.push('*مصاريف '+D.name+'*');L.push('تحديث '+fmtD(today()));L.push('');
+  if(R.cur.length){L.push('الباقي على الشقق الساكنة: '+fmt(t.rem)+' جنيه');if(t.def>EPS)L.push('دين مؤجل على الشقق الفاضية: '+fmt(t.def)+' جنيه');L.push('')}
+  for(const e of R.cur){const s=R.ES[e.i],ok=[],part=[],no=[];
+    for(const u of s.P){const r=R.recs[u.label].find(x=>x.e===e);(r.paid>=r.due-EPS?ok:r.paid>EPS?part:no).push(u.label)}
+    L.push('*'+e.title+'*: الإجمالي '+fmt(s.T)+'، على كل شقة ساكنة '+fmt(s.d));
+    if(ok.length)L.push('✅ خلصوا (شقق): '+ok.join('، '));
+    if(part.length)L.push('🟡 دفعوا جزء: '+part.join('، '));
+    if(no.length)L.push('⏳ لسه: '+no.join('، '));
+    L.push('');
+  }
+  const cr=D.units.filter(u=>R.US[u.label].bal>EPS);
+  if(cr.length){L.push('*ليهم رصيد عند العمارة*');L.push(cr.map(u=>'شقة '+u.label+': '+fmt(R.US[u.label].bal)).join('، '));L.push('')}
+  if(R.up.length){L.push('*المصاريف الجاية*');for(const e of R.up)L.push('• '+e.title+': حوالي '+fmt(R.pNow?totalOf(e,N)/R.pNow:0)+' على الشقة الساكنة'+(e.date?' (ميعاده '+fmtD(e.date)+')':''));L.push('')}
+  const url=location.href.split('#')[0];if(/^https:\/\//.test(url))L.push('كشف حساب كل شقة: '+url);
+  return L.join('\n').trim();
+}
+function sumSheet(){const t=summary();return `<div class="shh"><h3>ملخص للواتساب</h3><button class="x" data-act="close">قفل</button></div><p class="meta">انسخه والصقه على الجروب.</p><textarea id="sum-t" readonly aria-label="نص الملخص">${esc(t)}</textarea><div class="acts"><button class="btn pri" data-act="copy">نسخ</button><a class="btn" href="${esc('https://wa.me/?text='+encodeURIComponent(t))}" target="_blank" rel="noopener">افتح واتساب</a></div><p class="hint" id="copy-msg"></p>`}
+
+function renderSheet(){
+  let h='';
+  if(sheet.k==='exp'){const e=D.exps.find(x=>String(x.i)===String(sheet.id));if(!e||!(e.amount>0)){sheet=null;return ''}h=expSheet(e)}
+  else if(sheet.k==='unit'){const u=unit(sheet.id);if(!u){sheet=null;return ''}h=unitSheet(u)}
+  else if(sheet.k==='sum')h=sumSheet();
+  return `<div class="sheet"><div class="sh" role="dialog" aria-modal="true">${h}</div></div>`;
+}
+
+function render(){
+  if(loading&&!D){main.innerHTML='<div class="load">بيحمّل الحسابات...</div>';return}
+  if(!D){main.innerHTML=`<div class="load"><p>${esc(err)}</p><div class="acts" style="justify-content:center"><button class="btn pri" data-act="reload">جرّب تاني</button></div></div>`;return}
+  if(ui.sel!=='all'&&!R.cur.some(e=>String(e.i)===ui.sel))ui.sel='all';
+  const tabs=[['exp','المصاريف'],['units','حساب الشقق'],['tx','الحركات']];
+  let n='';
+  if(err)n+=`<div class="notice warn"><span>${esc(err)}</span></div>`;
+  if(R.orphan.length)n+=`<div class="notice warn"><span>فيه ${R.orphan.length} حركة لشقق مش موجودة في تاب الشقق: ${esc([...new Set(R.orphan.map(x=>x.flat))].join('، '))}</span></div>`;
+  const body=ui.tab==='units'?unitsTab():ui.tab==='tx'?txTab():expTab();
+  main.innerHTML=n+`<header class="band top"><div><h1>${esc(D.name)}</h1><p class="sub">${loading?'بيحدّث...':'آخر تحديث '+pad(loadedAt.getHours())+':'+pad(loadedAt.getMinutes())}</p></div><button class="x" data-act="reload"${loading?' disabled':''}>تحديث</button></header>`+hero()+`<nav class="tabs band" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" aria-selected="${ui.tab===k}" data-tab="${k}">${t}</button>`).join('')}</nav><section class="band body">${body}<p class="foot band" style="padding-inline:0">البيانات دي بتتقري مباشرة من شيت مسؤول العمارة. لو فيه رقم غلط كلّم المسؤول.</p></section>`+(sheet?renderSheet():'');
+}
+
+async function load(){
+  loading=true;render();
+  try{const [t,e,u,s]=await Promise.all([gq(G.tx),gq(G.exp),gq(G.units),gq(G.set)]);D=parse(t,e,u,s);R=compute(D);loadedAt=new Date();err=''}
+  catch(x){err='مش قادر أجيب البيانات من الشيت. اتأكد إن النت شغال وجرّب تاني.'}
+  loading=false;render();
+  setTimeout(()=>{booted=true},1600);
+}
+
+main.addEventListener('click',ev=>{
+  if(ev.target.classList&&ev.target.classList.contains('sheet')){sheet=null;render();return}
+  const t=ev.target.closest('[data-act],[data-sel],[data-unit],[data-exp],[data-tab]');if(!t)return;
+  const d=t.dataset;
+  if(d.tab){ui.tab=d.tab;saveUi();render();if(t.classList.contains('lnk')){const nv=main.querySelector('.tabs');if(nv)nv.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(d.sel){ui.sel=d.sel;saveUi();render();return}
+  if(d.unit){sheet={k:'unit',id:d.unit};render();return}
+  if(d.exp!=null){sheet={k:'exp',id:d.exp};render();return}
+  if(d.act==='close'){sheet=null;render()}
+  else if(d.act==='sum'){sheet={k:'sum'};render()}
+  else if(d.act==='reload'){if(!loading)load()}
+  else if(d.act==='copy'){const ta=main.querySelector('#sum-t'),msg=main.querySelector('#copy-msg');
+    const fail=()=>{if(ta){ta.focus();ta.select()}if(msg)msg.textContent='النسخ التلقائي مش شغال هنا: النص متعلّم، اضغط مطوّل وانسخه.'};
+    try{navigator.clipboard.writeText(ta.value).then(()=>{if(msg)msg.textContent='اتنسخ. الصقه على الجروب.';toast('اتنسخ')},fail)}catch(e){fail()}}
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sheet){sheet=null;render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loadedAt&&Date.now()-loadedAt>120000&&!loading)load()});
+load();
+}
+</script>
+</body>
+</html>
