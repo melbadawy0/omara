@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيانات الشقة</title>
+<meta name="description" content="سجّل بيانات شقتك واللي صرفته على العمارة لحد النهارده.">
+<meta property="og:title" content="سجّل بيانات شقتك">
+<meta property="og:description" content="رقم الشقة، الاسم، وأي مبلغ صرفته على العمارة. من غير تسجيل دخول.">
+<meta name="theme-color" content="#1f1d1b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='27' rx='2' fill='%231f1d1b'/%3E%3Crect x='10' y='7' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='17' y='7' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='10' y='15' width='5' height='5' fill='%23ffc83d'/%3E%3Crect x='17' y='15' width='5' height='5' fill='%233a3f48'/%3E%3Crect x='13' y='23' width='6' height='7' fill='%233a3f48'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday: a short form a neighbour fills on the stairs in a minute
+   IDEA the paper slip the building's treasurer hands out, one calm column
+   PICTURE the form itself, with a live slip preview of the message that gets sent
+   COLOUR stone ground, black ink, window gold for the send action, brick for errors
+   TYPE Alexandria 800 display + IBM Plex Sans Arabic text
+   LAYOUT one column up to 640px; the slip preview sits under the fields */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5b554e,#a8a198);--panel:light-dark(#ffffff,#221f1c);--line:light-dark(#d2ccc3,#3a352f);--brick:light-dark(#c8371e,#f0634a);--lit:#ffc83d;--dsp:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;--tx:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--tx);overflow-x:clip}
+.wrap{max-width:640px;margin-inline:auto;padding:clamp(20px,4vw,40px) max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--mute);font-size:15px;text-decoration:none}
+h1{font:800 clamp(30px,7vw,42px)/1.25 var(--dsp);margin:4px 0 6px;text-wrap:balance}
+.lead{margin:0 0 20px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 16px;display:grid;gap:6px}
+.card+.card{margin-top:14px}
+h2{font:700 19px/1.4 var(--dsp);margin:0 0 4px}
+label,.lbl{font-size:15px;font-weight:600;margin-top:10px}
+.opt{font-weight:400;color:var(--mute);font-size:14px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:16px var(--tx)}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.seg button:focus-visible,.x:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{min-height:48px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:500 15px/1.3 var(--tx);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.line{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.line:first-of-type{border-top:0}
+.line .full{grid-column:1/-1}
+.line .row{display:flex;gap:8px;align-items:center;grid-column:1/-1}
+.line .row input{flex:1}
+.x{flex:none;min-height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;color:var(--mute);font:600 14px var(--tx);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 16px var(--tx);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.go{background:var(--lit);border-color:var(--lit);color:#1a1400;font-weight:700}
+.btn:active,.seg button:active{transform:translateY(1px)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;border-top:1.5px solid var(--ink);margin-top:4px;font-weight:700}
+.tot b{font:800 24px var(--dsp);white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin:4px 0 0}
+.warn{color:var(--brick);font-weight:600;font-size:14px;margin:4px 0 0}
+.err{color:var(--brick);font-weight:600;min-height:1.6em;margin:10px 0 0}
+.slip{margin-top:14px;background:var(--panel);border:1.5px dashed var(--mute);border-radius:14px;padding:16px;white-space:pre-wrap;font-size:15px;line-height:1.8}
+.slip:empty{display:none}
+.done{text-align:center;padding:28px 16px}
+.done b{display:block;font:800 26px var(--dsp);margin-bottom:6px}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1}
+@media(max-width:420px){.seg{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="./">→ حسابات العمارة</a>
+<h1>سجّل بيانات شقتك</h1>
+<p class="lead">دقيقة واحدة ومن غير تسجيل دخول. البيانات بتتبعت لمسؤول العمارة على واتساب، ومش بتتنشر غير بعد مراجعتها.</p>
+
+<form id="f" novalidate>
+<div class="card">
+  <h2>الشقة</h2>
+  <label for="flat">رقم الشقة</label>
+  <select id="flat"><option value="">اختار رقم الشقة</option></select>
+  <label for="name">الاسم</label>
+  <input id="name" autocomplete="name" placeholder="الاسم زي ما الجيران عارفينك">
+  <p class="lbl" id="st-l">إنت</p>
+  <div class="seg" role="group" aria-labelledby="st-l" id="st">
+    <button type="button" data-v="ساكن (مالك)" aria-pressed="false">ساكن ومالك</button>
+    <button type="button" data-v="ساكن (إيجار)" aria-pressed="false">ساكن بالإيجار</button>
+    <button type="button" data-v="مالك ومش ساكن" aria-pressed="false">مالك ومش ساكن</button>
+  </div>
+  <label for="since">ساكن من إمتى <span class="opt">(اختياري)</span></label>
+  <input id="since" type="month">
+  <label for="phone">رقم الموبايل <span class="opt">(اختياري، بيوصل للمسؤول بس)</span></label>
+  <input id="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx">
+</div>
+
+<div class="card">
+  <h2>اللي صرفته على العمارة لحد النهارده</h2>
+  <p class="note">أي مبلغ دفعته للصندوق أو صرفته من جيبك على حاجة للعمارة. لو مفيش، سيب الجزء ده فاضي.</p>
+  <div id="lines"></div>
+  <div class="acts"><button type="button" class="btn" id="add">ضيف مبلغ</button></div>
+  <div class="tot"><span>الإجمالي</span><b id="total">0 جنيه</b></div>
+  <p class="note">المبالغ لحد 500 جنيه مش محتاجة فاتورة. لو أكتر من كده، ابعت صورة الفاتورة للمسؤول على الخاص.</p>
+</div>
+
+<div class="card">
+  <label for="notes" style="margin-top:0">ملاحظات <span class="opt">(اختياري)</span></label>
+  <textarea id="notes" placeholder="أي حاجة عايز المسؤول يعرفها"></textarea>
+</div>
+
+<p class="err" id="err" role="alert"></p>
+<div class="acts"><button type="submit" class="btn go">جهّز الرسالة</button></div>
+</form>
+
+<div id="out" hidden>
+  <div class="card done"><b>الرسالة جاهزة</b><span class="note">ابعتها لمسؤول العمارة على الخاص، مش على الجروب.</span></div>
+  <div class="slip" id="slip"></div>
+  <div class="acts"><a class="btn go" id="wa" target="_blank" rel="noopener">ابعت على واتساب</a><button type="button" class="btn" id="copy">نسخ الرسالة</button><button type="button" class="btn" id="edit">تعديل</button></div>
+</div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+{
+/* Set ADMIN_WA to the treasurer's number in international form without + (e.g. 2010xxxxxxxx)
+   to open his chat directly; leave empty to let the resident pick the chat. */
+const ADMIN_WA='';
+const SID='1mjFfdj9RMN0qYReoc4igH24IHA-vi53gZLHh0Et9JsA',G_UNITS=1002,G_EXP=1001;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const AR='٠١٢٣٤٥٦٧٨٩',deAr=s=>String(s).replace(/[٠-٩]/g,d=>AR.indexOf(d));
+const fmt=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const fmtD=d=>d?d.split('-').reverse().join('/'):'';
+const ss={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let flats=[],items=[],status='';
+const OTHER='حاجة تانية';
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)}
+
+let cbn=0;
+function gq(gid){return new Promise((res,rej)=>{const name='__gq'+(++cbn)+'_'+Date.now(),s=document.createElement('script');let done=false;
+  const fin=()=>{done=true;clearTimeout(t);try{delete window[name]}catch(e){window[name]=undefined}s.remove()};
+  const t=setTimeout(()=>{if(!done){fin();rej(new Error('timeout'))}},12000);
+  window[name]=r=>{fin();if(!r||r.status==='error'||!r.table)rej(new Error('bad'));else res(r.table)};
+  s.onerror=()=>{if(!done){fin();rej(new Error('net'))}};
+  s.src='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?gid='+gid+'&headers=1&tqx=responseHandler:'+name+'&_='+Date.now();
+  document.head.appendChild(s)})}
+const col=(t,i)=>(t.rows||[]).map(r=>{const c=(r.c||[])[i];return c&&c.v!=null?deAr(String(c.v)).trim():''}).filter(Boolean);
+
+function fillFlats(){const sel=$('#flat'),cur=sel.value;sel.innerHTML='<option value="">اختار رقم الشقة</option>'+flats.map(f=>`<option value="${esc(f)}">شقة ${esc(f)}</option>`).join('');sel.value=cur}
+function itemOptions(v){const opts=items.concat([OTHER]);return opts.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o)}</option>`).join('')}
+
+/* spend lines */
+let lines=[],seq=0;
+function addLine(l){lines.push(Object.assign({id:++seq,amt:'',item:'',other:'',date:''},l||{}));drawLines()}
+function drawLines(){
+  $('#lines').innerHTML=lines.map((l,k)=>`<div class="line" data-id="${l.id}">
+    <span class="lbl full" style="margin-top:0">مبلغ ${k+1}</span>
+    <label for="a${l.id}" class="full" style="margin-top:0">المبلغ بالجنيه</label>
+    <div class="row"><input id="a${l.id}" data-k="amt" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.amt)}"><button type="button" class="x" data-del="${l.id}">شيل</button></div>
+    <p class="warn full"${+deAr(l.amt)>500?'':' hidden'}>أكتر من 500: ابعت صورة الفاتورة للمسؤول.</p>
+    <label for="i${l.id}" class="full">على إيه</label>
+    <select id="i${l.id}" data-k="item" class="full"><option value="">اختار</option>${itemOptions(l.item)}</select>
+    <input id="o${l.id}" data-k="other" class="full" placeholder="اكتب صرفت على إيه" value="${esc(l.other)}"${l.item===OTHER?'':' hidden'}>
+    <label for="d${l.id}" class="full">التاريخ <span class="opt">(تقريبي)</span></label>
+    <input id="d${l.id}" data-k="date" type="date" class="full" value="${esc(l.date)}">
+  </div>`).join('');
+  total();
+}
+function total(){$('#total').textContent=fmt(lines.reduce((a,l)=>a+(parseFloat(deAr(l.amt))||0),0))+' جنيه'}
+
+function onEdit(ev){const t=ev.target,box=t.closest('.line');if(!box||!t.dataset.k)return;const l=lines.find(x=>x.id==box.dataset.id);if(!l)return;l[t.dataset.k]=t.value;
+  if(t.dataset.k==='amt'){total();box.querySelector('.warn').hidden=!((parseFloat(deAr(t.value))||0)>500)}
+  if(t.dataset.k==='item'){const o=box.querySelector('[data-k=other]'),show=t.value===OTHER;if(o.hidden===show){o.hidden=!show;if(show)o.focus()}}
+  save()}
+$('#lines').addEventListener('input',onEdit);
+$('#lines').addEventListener('change',onEdit);
+$('#lines').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(!b)return;lines=lines.filter(l=>l.id!=b.dataset.del);drawLines();save()});
+$('#add').addEventListener('click',()=>{addLine();const last=lines[lines.length-1];const el=document.getElementById('a'+last.id);if(el)el.focus();save()});
+$('#st').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;status=b.dataset.v;for(const x of $('#st').children)x.setAttribute('aria-pressed',x===b);save()});
+['flat','name','since','phone','notes'].forEach(id=>$('#'+id).addEventListener('input',save));
+
+function save(){ss.set('omara-form',{flat:$('#flat').value,name:$('#name').value,since:$('#since').value,phone:$('#phone').value,notes:$('#notes').value,status,lines})}
+function restore(){const d=ss.get('omara-form');if(!d)return;['flat','name','since','phone','notes'].forEach(k=>{if(d[k])$('#'+k).value=d[k]});status=d.status||'';for(const x of $('#st').children)x.setAttribute('aria-pressed',x.dataset.v===status);if(Array.isArray(d.lines)&&d.lines.length){lines=[];seq=0;d.lines.forEach(l=>addLine({amt:l.amt,item:l.item,other:l.other,date:l.date}))}}
+
+function message(){
+  const L=[],flat=$('#flat').value,since=$('#since').value,phone=deAr($('#phone').value.trim()),notes=$('#notes').value.trim();
+  L.push('*بيانات شقة '+flat+'*');
+  L.push('الاسم: '+$('#name').value.trim());
+  L.push('الحالة: '+status);
+  if(since){const [y,m]=since.split('-');L.push('ساكن من: '+m+'/'+y)}
+  if(phone)L.push('موبايل: '+phone);
+  const ok=lines.filter(l=>(parseFloat(deAr(l.amt))||0)>0);
+  if(ok.length){L.push('');L.push('*المبالغ اللي صرفتها على العمارة:*');
+    ok.forEach((l,k)=>{const what=l.item===OTHER?(l.other.trim()||'حاجة تانية'):(l.item||'من غير تحديد');L.push((k+1)+') '+fmt(parseFloat(deAr(l.amt)))+' ج: '+what+(l.date?' ('+fmtD(l.date)+')':''))});
+    L.push('الإجمالي: '+fmt(ok.reduce((a,l)=>a+parseFloat(deAr(l.amt)),0))+' ج')}
+  else{L.push('');L.push('مصرفتش حاجة على العمارة لحد النهارده')}
+  if(notes){L.push('');L.push('ملاحظات: '+notes)}
+  return L.join('\n');
+}
+
+$('#f').addEventListener('submit',ev=>{ev.preventDefault();const err=$('#err');
+  if(!$('#flat').value){err.textContent='اختار رقم الشقة';$('#flat').focus();return}
+  if(!$('#name').value.trim()){err.textContent='اكتب اسمك';$('#name').focus();return}
+  if(!status){err.textContent='اختار إنت ساكن ولا مالك';return}
+  const bad=lines.find(l=>l.amt!==''&&!(parseFloat(deAr(l.amt))>0));if(bad){err.textContent='فيه مبلغ مكتوب غلط';return}
+  const noItem=lines.find(l=>(parseFloat(deAr(l.amt))||0)>0&&!l.item);if(noItem){err.textContent='اختار كل مبلغ اتصرف على إيه';const el=document.getElementById('i'+noItem.id);if(el)el.focus();return}
+  err.textContent='';const m=message();
+  $('#slip').textContent=m;
+  $('#wa').href='https://wa.me/'+(ADMIN_WA?ADMIN_WA:'')+'?text='+encodeURIComponent(m);
+  $('#f').hidden=true;$('#out').hidden=false;window.scrollTo({top:0,behavior:'smooth'});save();
+});
+$('#edit').addEventListener('click',()=>{$('#out').hidden=true;$('#f').hidden=false});
+$('#copy').addEventListener('click',()=>{const m=$('#slip').textContent;try{navigator.clipboard.writeText(m).then(()=>toast('اتنسخت. الصقها عند المسؤول على الخاص.'),()=>toast('النسخ مش شغال هنا، اضغط مطوّل على الرسالة وانسخها'))}catch(e){toast('النسخ مش شغال هنا، اضغط مطوّل على الرسالة وانسخها')}});
+
+/* load flats and expense names from the public sheet; fall back to 1..24 */
+flats=Array.from({length:24},(_,i)=>String(i+1));fillFlats();
+restore();if(!lines.length)drawLines();
+Promise.all([gq(G_UNITS),gq(G_EXP)]).then(([u,e])=>{const f=col(u,0);if(f.length){flats=[...new Set(f)];fillFlats();const d=ss.get('omara-form');if(d&&d.flat)$('#flat').value=d.flat}
+  items=[...new Set(col(e,0))];drawLines()}).catch(()=>{drawLines()});
+}
+</script>
+</body>
+</html>

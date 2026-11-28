@@ -275,7 +275,7 @@ function hero(){
   <div class="lead"><p class="lbl">الباقي على الشقق الساكنة</p><p class="big">${fmt(t.rem)} <small>جنيه</small></p>
   <div class="meter"><i style="width:${pct}%"></i></div><p class="mtxt">اتجمع ${fmt(t.col)} من ${fmt(t.req)} جنيه (${pct}%)</p></div>
   <div class="rest"><div class="row4"><div><span>دين مؤجل على الفاضية</span><b>${fmt(t.def)}</b></div><div><span>رصيد ليهم عند العمارة</span><b class="${t.extra>EPS?'cr':''}">${fmt(t.extra)}</b></div><div><span>الشقق الساكنة</span><b>${R.pNow} من ${D.units.length}</b></div><div><span>الجاي على الشقة الساكنة</span><b>${fmt(R.upPer)}</b></div></div>
-  <div class="acts"><button class="btn pri" data-act="sum">ملخص للواتساب</button></div>${recent()}</div></section>`;
+  <div class="acts"><button class="btn pri" data-act="sum">ملخص للواتساب</button><a class="btn" href="form.html">سجّل بيانات شقتك</a></div>${recent()}</div></section>`;
 }
 
 function expTab(){
